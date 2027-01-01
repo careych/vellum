@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 
 import { createAlbum, deleteAlbum, updateAlbum } from '@/app/actions/albums'
 import type { Album, ImageItem } from '@/lib/types'
@@ -9,6 +10,200 @@ import { Lightbox } from './_lightbox'
 
 type SortOption = 'uploaded_desc' | 'uploaded_asc' | 'taken_desc' | 'taken_asc' | 'name_asc'
 
+// ── Skeleton aspect ratios — varied for a natural masonry loading state ───────
+const SKELETON_RATIOS = ['4/3', '3/4', '3/2', '2/3', '1/1', '4/3', '3/4', '5/4', '2/3', '4/3']
+
+// ── Shared input style — recessed look, activates on focus ───────────────────
+const inputCls =
+  'rounded-lg border border-transparent bg-muted px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none transition-[border-color,background-color] focus:border-border focus:bg-card'
+
+// ── Thumbnail tile — masonry card with scroll-reveal ─────────────────────────
+function ImageTile({ img, onClick }: { img: ImageItem; onClick: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = useState(false)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    // rootMargin: 150px so first-viewport images appear immediately (no fade-in delay)
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true)
+          obs.disconnect()
+        }
+      },
+      { rootMargin: '150px', threshold: 0 }
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
+
+  const aspectRatio =
+    img.width && img.height ? `${img.width} / ${img.height}` : '4 / 3'
+
+  const dateStr = img.taken_at ?? img.uploaded_at
+  const formattedDate = dateStr
+    ? new Date(dateStr).toLocaleDateString(undefined, { year: 'numeric', month: 'short' })
+    : null
+
+  return (
+    <div
+      ref={ref}
+      // motion-reduce: skip transform + transition, always show at full opacity
+      className={`transition-[opacity,transform] duration-500 ease-out motion-reduce:!opacity-100 motion-reduce:!translate-y-0 motion-reduce:transition-none ${
+        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
+      }`}
+    >
+      <button
+        onClick={onClick}
+        className="group relative w-full overflow-hidden rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        style={{ boxShadow: 'var(--shadow-card)' }}
+      >
+        <div style={{ aspectRatio }}>
+          {img.thumbnail_url ? (
+            <img
+              src={img.thumbnail_url}
+              alt={img.name ?? ''}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover transition-transform duration-[300ms] ease-out group-hover:scale-[1.04]"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-muted text-xs text-muted-foreground">
+              No preview
+            </div>
+          )}
+        </div>
+
+        {/* Hover caption — lighter gradient, warmer feel at larger sizes */}
+        {(img.name || formattedDate) && (
+          <div className="absolute inset-x-0 bottom-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+            <div className="bg-gradient-to-t from-black/50 via-black/15 to-transparent px-3 pb-3 pt-12">
+              {img.name && (
+                <p className="truncate text-[0.6875rem] font-medium leading-snug text-white/90">
+                  {img.name}
+                </p>
+              )}
+              {formattedDate && (
+                <p className="mt-0.5 truncate text-[0.625rem] text-white/55">{formattedDate}</p>
+              )}
+            </div>
+          </div>
+        )}
+      </button>
+    </div>
+  )
+}
+
+// ── Skeleton tile — varied aspect ratios mimic real masonry proportions ───────
+function SkeletonTile({ index }: { index: number }) {
+  const ratio = SKELETON_RATIOS[index % SKELETON_RATIOS.length]
+  return (
+    <div
+      className="w-full animate-pulse rounded-xl bg-muted"
+      style={{ aspectRatio: ratio }}
+    />
+  )
+}
+
+// ── Album sidebar button (desktop) ───────────────────────────────────────────
+function AlbumButton({
+  active,
+  onClick,
+  className = '',
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  className?: string
+  children: ReactNode
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`w-full truncate text-left rounded-md px-2 py-1.5 text-sm transition-colors ${
+        active
+          ? 'font-medium text-primary'
+          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+      } ${className}`}
+    >
+      {children}
+    </button>
+  )
+}
+
+// ── Album pill (mobile horizontal scroll row) ────────────────────────────────
+function AlbumPill({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+        active
+          ? 'bg-primary text-primary-foreground'
+          : 'bg-muted text-muted-foreground hover:text-foreground'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+// ── Empty state ───────────────────────────────────────────────────────────────
+function EmptyState({ isFiltered, onClear }: { isFiltered: boolean; onClear: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center py-32 gap-4 text-center">
+      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-muted">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          fill="none"
+          className="text-muted-foreground"
+          aria-hidden="true"
+        >
+          <rect x="2" y="4" width="16" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" />
+          <circle cx="7.5" cy="8.5" r="1.5" stroke="currentColor" strokeWidth="1.5" />
+          <path
+            d="M2 13l4-3.5L9 12l4-4 5 5"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
+      <div className="space-y-1.5">
+        <p className="text-sm font-medium text-foreground">
+          {isFiltered ? 'No photos match' : 'No photos yet'}
+        </p>
+        <p className="max-w-[18rem] text-xs text-muted-foreground">
+          {isFiltered
+            ? 'Try adjusting or clearing your filters.'
+            : 'Upload your first photo to get started.'}
+        </p>
+      </div>
+      {isFiltered && (
+        <button
+          onClick={onClear}
+          className="text-xs text-primary underline underline-offset-2 transition-all hover:no-underline"
+        >
+          Clear filters
+        </button>
+      )}
+    </div>
+  )
+}
+
+// ── Gallery ───────────────────────────────────────────────────────────────────
 export function Gallery({
   initialAlbums,
   isAdmin,
@@ -49,13 +244,12 @@ export function Gallery({
     return () => clearTimeout(t)
   }, [q])
 
-  // Refs used by the IntersectionObserver (avoid stale closures)
+  // Refs used by IntersectionObserver (avoid stale closures)
   const isFetching = useRef(false)
   const nextPageRef = useRef(0)
   const hasMoreRef = useRef(true)
   const filtersRef = useRef({ debouncedQ, albumFilter, tagFilter, fromDate, toDate, sort })
 
-  // Keep refs in sync every render
   nextPageRef.current = nextPage
   hasMoreRef.current = hasMore
   filtersRef.current = { debouncedQ, albumFilter, tagFilter, fromDate, toDate, sort }
@@ -74,7 +268,6 @@ export function Gallery({
     if (isFetching.current) return
     isFetching.current = true
     setLoading(true)
-
     fetch(`/api/images?${buildParams(page, filters)}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then(({ images: imgs, hasMore: more }: { images: ImageItem[]; hasMore: boolean }) => {
@@ -89,7 +282,7 @@ export function Gallery({
       })
   }
 
-  // Reset + fetch page 0 when any filter changes
+  // Reset + fetch page 0 on any filter change
   useEffect(() => {
     setImages([])
     setNextPage(0)
@@ -115,7 +308,7 @@ export function Gallery({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Album handlers
+  // Album handlers (logic unchanged)
   async function handleCreateAlbum() {
     if (!newAlbumName.trim() || albumBusy) return
     setAlbumBusy(true)
@@ -166,20 +359,20 @@ export function Gallery({
     setToDate('')
   }
 
-  const hasFilters = q || tagFilter || fromDate || toDate
+  const hasTextFilters = !!(q || tagFilter || fromDate || toDate)
 
   return (
-    <div className="flex gap-6">
-      {/* Album sidebar */}
-      <aside className="w-52 shrink-0">
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+    <div className="flex flex-col gap-6 md:flex-row md:gap-10">
+      {/* ── Desktop album sidebar (hidden on mobile) ──────────────────────── */}
+      <aside className="hidden md:block w-48 shrink-0">
+        <div className="mb-3 flex items-center justify-between">
+          <span className="text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
             Albums
           </span>
           {isAdmin && (
             <button
               onClick={() => setShowNewAlbum((v) => !v)}
-              className="text-muted-foreground hover:text-foreground text-lg leading-none"
+              className="flex h-5 w-5 items-center justify-center rounded text-lg leading-none text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               title="New album"
             >
               +
@@ -187,14 +380,13 @@ export function Gallery({
           )}
         </div>
 
-        {/* Create album form */}
         {showNewAlbum && (
           <div className="mb-2 flex gap-1">
             <input
               value={newAlbumName}
               onChange={(e) => setNewAlbumName(e.target.value)}
               placeholder="Album name"
-              className="flex-1 text-sm px-2 py-1 rounded border border-input bg-background"
+              className={`min-w-0 flex-1 py-1.5 ${inputCls}`}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleCreateAlbum()
                 if (e.key === 'Escape') {
@@ -208,38 +400,28 @@ export function Gallery({
             <button
               onClick={handleCreateAlbum}
               disabled={albumBusy || !newAlbumName.trim()}
-              className="text-xs px-2 py-1 bg-primary text-primary-foreground rounded disabled:opacity-50"
+              className="rounded-lg bg-primary px-2.5 py-1 text-xs text-primary-foreground transition-opacity disabled:opacity-40"
             >
               OK
             </button>
           </div>
         )}
 
-        {/* All photos */}
-        <button
-          onClick={() => setAlbumFilter(null)}
-          className={`w-full text-left px-2 py-1.5 rounded-md text-sm transition-colors ${
-            albumFilter === null
-              ? 'bg-accent font-medium'
-              : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
-          }`}
-        >
+        <AlbumButton active={albumFilter === null} onClick={() => setAlbumFilter(null)}>
           All photos
-        </button>
+        </AlbumButton>
 
-        {/* Album list */}
-        <div className="mt-1 space-y-0.5">
+        <div className="mt-0.5 space-y-px">
           {albums.map((album) => (
             <div key={album.id} className="group flex items-center gap-1.5">
-              {/* Cover thumbnail */}
               {album.cover_thumbnail_url ? (
                 <img
                   src={album.cover_thumbnail_url}
                   alt=""
-                  className="w-5 h-5 rounded object-cover shrink-0 opacity-80"
+                  className="h-4 w-4 shrink-0 rounded object-cover opacity-75"
                 />
               ) : (
-                <span className="w-5 h-5 shrink-0" />
+                <span className="h-4 w-4 shrink-0" />
               )}
 
               {renamingId === album.id ? (
@@ -251,38 +433,35 @@ export function Gallery({
                     if (e.key === 'Escape') setRenamingId(null)
                   }}
                   onBlur={() => handleRenameAlbum(album.id)}
-                  className="flex-1 min-w-0 text-sm px-1 py-0.5 rounded border border-input bg-background"
+                  className="min-w-0 flex-1 rounded border border-input bg-background px-1.5 py-0.5 text-sm outline-none"
                   autoFocus
                   disabled={albumBusy}
                 />
               ) : (
-                <button
+                <AlbumButton
+                  active={albumFilter === album.id}
                   onClick={() => setAlbumFilter(album.id)}
-                  className={`flex-1 min-w-0 text-left px-2 py-1.5 rounded-md text-sm truncate transition-colors ${
-                    albumFilter === album.id
-                      ? 'bg-accent font-medium'
-                      : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
-                  }`}
+                  className="flex-1"
                 >
                   {album.name}
-                </button>
+                </AlbumButton>
               )}
 
               {isAdmin && renamingId !== album.id && (
-                <div className="hidden group-hover:flex items-center gap-0.5 shrink-0">
+                <div className="hidden shrink-0 items-center gap-0.5 group-hover:flex">
                   <button
                     onClick={() => {
                       setRenamingId(album.id)
                       setRenameValue(album.name)
                     }}
-                    className="p-0.5 text-muted-foreground hover:text-foreground text-xs"
+                    className="rounded p-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
                     title="Rename"
                   >
                     ✎
                   </button>
                   <button
                     onClick={() => handleDeleteAlbum(album.id)}
-                    className="p-0.5 text-muted-foreground hover:text-destructive text-xs"
+                    className="rounded p-0.5 text-xs text-muted-foreground transition-colors hover:text-destructive"
                     title="Delete album"
                   >
                     ×
@@ -294,22 +473,56 @@ export function Gallery({
         </div>
       </aside>
 
-      {/* Main content */}
-      <div className="flex-1 min-w-0">
-        {/* Filter bar */}
-        <div className="flex flex-wrap items-center gap-2 mb-4">
-          <input
-            type="search"
-            placeholder="Search name or note…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            className="text-sm px-3 py-1.5 rounded-md border border-input bg-background w-52 outline-none focus:ring-1 focus:ring-ring"
-          />
+      {/* ── Main content area ────────────────────────────────────────────────── */}
+      <div className="min-w-0 flex-1">
+        {/* Mobile album pills — horizontal scroll, hidden on md+ */}
+        {albums.length > 0 && (
+          <div className="md:hidden -mx-5 mb-5 overflow-x-auto px-5 sm:-mx-8 sm:px-8">
+            <div className="flex w-max gap-2 pb-0.5">
+              <AlbumPill active={albumFilter === null} onClick={() => setAlbumFilter(null)}>
+                All photos
+              </AlbumPill>
+              {albums.map((album) => (
+                <AlbumPill
+                  key={album.id}
+                  active={albumFilter === album.id}
+                  onClick={() => setAlbumFilter(album.id)}
+                >
+                  {album.name}
+                </AlbumPill>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ── Filter bar — recessed inputs, integrated feel ──────────────── */}
+        <div className="mb-7 flex flex-wrap items-center gap-2">
+          {/* Search with icon */}
+          <div className="relative w-full sm:w-auto">
+            <svg
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/50"
+              fill="none"
+              viewBox="0 0 16 16"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              <circle cx="6.5" cy="6.5" r="4.5" />
+              <path d="M10.5 10.5L14 14" strokeLinecap="round" />
+            </svg>
+            <input
+              type="search"
+              placeholder="Search name or note…"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              className={`w-full pl-9 sm:w-60 ${inputCls}`}
+            />
+          </div>
 
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as SortOption)}
-            className="text-sm px-3 py-1.5 rounded-md border border-input bg-background outline-none focus:ring-1 focus:ring-ring"
+            className={inputCls}
           >
             <option value="uploaded_desc">Newest upload</option>
             <option value="uploaded_asc">Oldest upload</option>
@@ -323,7 +536,7 @@ export function Gallery({
             placeholder="Tag…"
             value={tagFilter}
             onChange={(e) => setTagFilter(e.target.value)}
-            className="text-sm px-3 py-1.5 rounded-md border border-input bg-background w-28 outline-none focus:ring-1 focus:ring-ring"
+            className={`w-28 ${inputCls}`}
           />
 
           <div className="flex items-center gap-1.5">
@@ -331,67 +544,51 @@ export function Gallery({
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="text-sm px-2 py-1.5 rounded-md border border-input bg-background outline-none focus:ring-1 focus:ring-ring"
+              className={inputCls}
             />
-            <span className="text-xs text-muted-foreground">—</span>
+            <span className="text-xs text-muted-foreground/60" aria-hidden="true">—</span>
             <input
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="text-sm px-2 py-1.5 rounded-md border border-input bg-background outline-none focus:ring-1 focus:ring-ring"
+              className={inputCls}
             />
           </div>
 
-          {hasFilters && (
+          {hasTextFilters && (
             <button
               onClick={clearFilters}
-              className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2"
+              className="text-xs text-primary underline underline-offset-2 transition-all hover:no-underline"
             >
               Clear
             </button>
           )}
         </div>
 
-        {/* Image grid */}
+        {/* ── Masonry grid ──────────────────────────────────────────────────── */}
         {images.length === 0 && !loading ? (
-          <div className="flex items-center justify-center h-64 text-muted-foreground text-sm">
-            {hasFilters || albumFilter ? 'No photos match these filters.' : 'No photos yet.'}
-          </div>
+          <EmptyState
+            isFiltered={hasTextFilters || albumFilter !== null}
+            onClear={clearFilters}
+          />
         ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-1">
+          /*
+           * CSS columns masonry — respects each photo's real aspect ratio.
+           * Column ordering (rather than row ordering) is acceptable for visual browsing.
+           * gap-3 sets column-gap; mb-3 on each item provides the row gap.
+           */
+          <div className="columns-2 lg:columns-3 xl:columns-4 2xl:columns-5 gap-3">
             {images.map((img, i) => (
-              <button
-                key={img.id}
-                onClick={() => setSelectedIndex(i)}
-                className="aspect-square overflow-hidden rounded group relative focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1"
-              >
-                {img.thumbnail_url ? (
-                  <img
-                    src={img.thumbnail_url}
-                    alt={img.name ?? ''}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-muted flex items-center justify-center text-muted-foreground text-xs">
-                    No preview
-                  </div>
-                )}
-                {img.name && (
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 py-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <p className="text-white text-xs truncate">{img.name}</p>
-                  </div>
-                )}
-              </button>
+              <div key={img.id} className="mb-3 break-inside-avoid">
+                <ImageTile img={img} onClick={() => setSelectedIndex(i)} />
+              </div>
             ))}
-          </div>
-        )}
-
-        {/* Spinner */}
-        {loading && (
-          <div className="flex justify-center py-10">
-            <div className="w-5 h-5 border-2 border-muted-foreground border-t-foreground rounded-full animate-spin" />
+            {loading &&
+              Array.from({ length: images.length === 0 ? 10 : 4 }).map((_, i) => (
+                <div key={`skel-${i}`} className="mb-3 break-inside-avoid">
+                  <SkeletonTile index={i} />
+                </div>
+              ))}
           </div>
         )}
 

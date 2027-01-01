@@ -326,3 +326,19 @@ npx tsx scripts/backup.ts # manual backup
 ---
 
 *Migration guide (R2 → S3, Supabase → Postgres): see [MIGRATION.md](MIGRATION.md)*
+
+---
+
+## Ghi chú chuyển máy Windows → Mac (01/01/2027)
+
+Những file **không** được đưa lên GitHub (đã nằm trong `.gitignore`):
+
+| File/thư mục | Lý do | Bản gốc nằm ở đâu |
+|---|---|---|
+| `.env.local` | Chứa khoá thật: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_EMAIL` | Trên Mac: `~/Downloads/FromWindows/wqCarey/prjCarey/vellum/.env.local` |
+| `node_modules/`, `.next/`, `next-env.d.ts`, `tsconfig.tsbuildinfo` | Thư viện và file build, tự sinh lại | — |
+
+### Cách chạy lại
+1. `cp .env.example .env.local`, rồi điền giá trị. Có thể chép lại từ file gốc trên Mac, hoặc lấy trong Supabase Dashboard → Project Settings → API (URL, anon key, service_role key).
+2. `npm install`
+3. `npm run dev`

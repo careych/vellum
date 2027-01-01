@@ -18,6 +18,7 @@ export type ImageDetail = ImageItem & {
   mime_type: string | null
   external_url: string | null
   tags: string[]
+  is_hero: boolean
 }
 
 export type Album = {

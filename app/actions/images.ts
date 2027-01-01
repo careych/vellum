@@ -63,6 +63,23 @@ export async function updateImageMetadata(
   if (itErr) throw itErr
 }
 
+// Admin override for the homepage hero — see app/_hero.tsx selection logic.
+// Only one image may be hero at a time (also enforced by a DB partial unique index),
+// so making an image the hero first clears any existing flag.
+export async function setHeroImage(imageId: string, makeHero: boolean): Promise<void> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) throw new Error('Unauthorized')
+
+  if (makeHero) {
+    await supabase.from('images').update({ is_hero: false }).eq('is_hero', true)
+  }
+  const { error } = await supabase.from('images').update({ is_hero: makeHero }).eq('id', imageId)
+  if (error) throw error
+}
+
 export async function deleteImage(imageId: string): Promise<void> {
   const supabase = await createClient()
   const {

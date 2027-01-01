@@ -49,38 +49,63 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  /* ── Canvas + surfaces ──────────────────────────────────── */
+  --background: oklch(0.982 0.003 84.6);       /* ≈ #FAF9F7  warm off-white canvas  */
+  --foreground: oklch(0.187 0.011 268.1);      /* ≈ #111318  ink near-black          */
+  --card: oklch(1 0 0);                        /* #FFFFFF    pure white card surface  */
+  --card-foreground: oklch(0.187 0.011 268.1);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.187 0.011 268.1);
+
+  /* ── Accent — warm taupe ────────────────────────────────── */
+  /* #7A6351  measured contrast:
+       white text on taupe bg  → 5.57:1  ✓ WCAG AA (buttons)
+       taupe text on #FAF9F7   → 5.35:1  ✓ WCAG AA (links / text)
+     One shade serves both uses.                               */
+  --primary: oklch(0.517 0.040 59.8);
+  --primary-foreground: oklch(0.990 0 0);      /* near-white on taupe                */
+
+  /* ── Neutrals ───────────────────────────────────────────── */
+  --secondary: oklch(0.958 0.003 84.6);        /* ≈ #F2F1EF  warm muted fill         */
+  --secondary-foreground: oklch(0.187 0.011 268.1);
+  --muted: oklch(0.958 0.003 84.6);            /* ≈ #F2F1EF                           */
+  --muted-foreground: oklch(0.586 0.023 267.1);/* ≈ #767C8A  warm-cool mid-gray      */
+  --accent: oklch(0.958 0.003 84.6);
+  --accent-foreground: oklch(0.187 0.011 268.1);
+
+  /* ── Functional ─────────────────────────────────────────── */
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: oklch(0.916 0.006 84.6);           /* ≈ #E5E3DF  warm stone divider      */
+  --input: oklch(0.916 0.006 84.6);
+  --ring: oklch(0.517 0.040 59.8);             /* taupe focus ring                   */
+
+  /* ── Shape ──────────────────────────────────────────────── */
+  --radius: 0.75rem;                           /* 12px — soft, modern                */
+
+  /* ── Shadows ────────────────────────────────────────────── */
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.04), 0 2px 8px oklch(0 0 0 / 0.05);
+  --shadow-lifted: 0 4px 16px oklch(0 0 0 / 0.08), 0 1px 3px oklch(0 0 0 / 0.04);
+
+  /* ── Motion ─────────────────────────────────────────────── */
+  --transition-base: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-smooth: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ── Charts (shadcn compat — not used in this app) ──────── */
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+
+  /* ── Sidebar ────────────────────────────────────────────── */
+  --sidebar: oklch(0.958 0.003 84.6);
+  --sidebar-foreground: oklch(0.187 0.011 268.1);
+  --sidebar-primary: oklch(0.517 0.040 59.8);
+  --sidebar-primary-foreground: oklch(0.990 0 0);
+  --sidebar-accent: oklch(0.958 0.003 84.6);
+  --sidebar-accent-foreground: oklch(0.187 0.011 268.1);
+  --sidebar-border: oklch(0.916 0.006 84.6);
+  --sidebar-ring: oklch(0.517 0.040 59.8);
 }
 
 .dark {
@@ -90,8 +115,8 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  --primary: oklch(0.720 0.035 62.0);          /* lighter taupe for dark surfaces     */
+  --primary-foreground: oklch(0.145 0 0);
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -101,7 +126,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: oklch(0.720 0.035 62.0);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -109,12 +134,12 @@
   --chart-5: oklch(0.269 0 0);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.720 0.035 62.0);
+  --sidebar-primary-foreground: oklch(0.145 0 0);
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-ring: oklch(0.720 0.035 62.0);
 }
 
 @layer base {
@@ -123,8 +148,31 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    /* Guards the full-bleed hero's 100vw breakout from causing a horizontal scrollbar
+       on browsers where 100vw includes the scrollbar track width. */
+    overflow-x: hidden;
   }
   html {
     @apply font-sans;
   }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Hero — very slow zoom over 20s on load (spec: scale(1.03), optional/subtle).
+   The global prefers-reduced-motion rule above collapses this to its end state almost
+   instantly, so no separate override is needed here. */
+@keyframes hero-zoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.03); }
+}
+.animate-hero-zoom {
+  animation: hero-zoom 20s ease-out forwards;
 }

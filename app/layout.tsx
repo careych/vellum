@@ -31,7 +31,7 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-background">
         <Header />
-        <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+        <main className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12 py-8">
           {children}
         </main>
       </body>

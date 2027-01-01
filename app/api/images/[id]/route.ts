@@ -12,13 +12,25 @@ export async function GET(
   const { id } = await ctx.params
   const supabase = await createClient()
 
-  const { data: img, error } = await supabase
+  // Try with is_hero first; fall back without it if the migration hasn't run yet
+  // (see the "Set as hero" feature — keeps the lightbox working either way).
+  const withHero = await supabase
     .from('images')
     .select(
-      'id, name, note, taken_at, uploaded_at, thumbnail_key, r2_object_key, source_type, external_url, width, height, file_size, mime_type, album_id'
+      'id, name, note, taken_at, uploaded_at, thumbnail_key, r2_object_key, source_type, external_url, width, height, file_size, mime_type, album_id, is_hero'
     )
     .eq('id', id)
     .single()
+
+  const { data: img, error } = withHero.error
+    ? await supabase
+        .from('images')
+        .select(
+          'id, name, note, taken_at, uploaded_at, thumbnail_key, r2_object_key, source_type, external_url, width, height, file_size, mime_type, album_id'
+        )
+        .eq('id', id)
+        .single()
+    : withHero
 
   if (error || !img) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
@@ -64,6 +76,7 @@ export async function GET(
     album_id: row.album_id,
     album_name: albumName,
     tags,
+    is_hero: row.is_hero ?? false,
   }
 
   return NextResponse.json(detail)

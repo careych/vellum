@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from 'react'
 
 import { updateAlbum } from '@/app/actions/albums'
-import { deleteImage, updateImageMetadata } from '@/app/actions/images'
+import { deleteImage, setHeroImage, updateImageMetadata } from '@/app/actions/images'
 import type { Album, ImageDetail, ImageItem } from '@/lib/types'
 
 export function Lightbox({
@@ -45,6 +45,7 @@ export function Lightbox({
   const [saving, startSave] = useTransition()
   const [deleting, startDelete] = useTransition()
   const [settingCover, startCover] = useTransition()
+  const [settingHero, startHero] = useTransition()
 
   // Fetch detail whenever imageId changes
   useEffect(() => {
@@ -128,6 +129,15 @@ export function Lightbox({
     startCover(async () => {
       await updateAlbum(albumId, { cover_image_id: detail.id })
       onSetCover(albumId, thumbnailUrl)
+    })
+  }
+
+  function handleToggleHero() {
+    if (!detail || settingHero) return
+    const makeHero = !detail.is_hero
+    startHero(async () => {
+      await setHeroImage(detail.id, makeHero)
+      setDetail((prev) => (prev ? { ...prev, is_hero: makeHero } : prev))
     })
   }
 
@@ -340,6 +350,17 @@ export function Lightbox({
                 {settingCover ? 'Setting…' : 'Set as album cover'}
               </button>
             )}
+            <button
+              onClick={handleToggleHero}
+              disabled={settingHero}
+              className="w-full text-sm py-1.5 border border-border rounded hover:bg-accent transition-colors disabled:opacity-50"
+            >
+              {settingHero
+                ? 'Saving…'
+                : detail.is_hero
+                  ? 'Remove as homepage hero'
+                  : 'Set as homepage hero'}
+            </button>
             <button
               onClick={handleDelete}
               disabled={deleting}
